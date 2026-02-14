@@ -71,7 +71,7 @@ h1{letter-spacing:4px;margin-bottom:15px;font-size:22px;text-shadow:0 0 10px #00
 label{display:block;text-align:left;margin-top:8px;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px}
 .toggle-box{display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(255,255,255,0.05);padding:10px;border-radius:10px;margin:10px 0;cursor:pointer;border:1px solid rgba(0,212,255,0.3)}
 </style></head>
-<body><div class='box'><h1>FONT-VIEWER</h1>
+<body><div class='box'><h1>ESP8266 FONT-VIEWER</h1>
 <label>MESSAGE (한글 가능)</label>
 <input type='text' id='m' placeholder='Enter Message' maxlength='32' value="HELLO WORLD I'M ESP8266!">
 <div class='toggle-box' onclick="const c=document.getElementById('sys');c.checked=!c.checked;update()">
@@ -283,7 +283,7 @@ void setup() {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("\nAll WiFi Failed. Starting RESCUE AP...");
     WiFi.mode(WIFI_AP);
-    WiFi.softAP("VIBE_BILLBOARD_AP", "12345678"); // SSID, PW
+    WiFi.softAP(AP_SSID, AP_PASSWORD);
     dnsServer.start(DNS_PORT, "*", WiFi.softAPIP()); // 모든 도메인을 기기 IP로 연결
     isAP = true;
   }

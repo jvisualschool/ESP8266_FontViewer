@@ -1,13 +1,21 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// WiFi Credentials
-#define WIFI_SSID "YOUR_WIFI_SSID"
-#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+// WiFi 설정 1: 집 (Home)
+const char* WIFI_SSID_HOME = "YOUR_HOME_SSID";
+const char* WIFI_PW_HOME = "YOUR_HOME_PW";
 
-// Timezone Settings (Seoul: GMT+9)
-#define GMT_OFFSET_SEC 32400
-#define DAYLIGHT_OFFSET_SEC 0
-#define NTP_SERVER "pool.ntp.org"
+// WiFi 설정 2: 핫스팟 (Hotspot)
+const char* WIFI_SSID_MOBILE = "YOUR_MOBILE_SSID";
+const char* WIFI_PW_MOBILE = "YOUR_MOBILE_PW";
+
+// Rescue AP 설정
+const char* AP_SSID = "VIBE_BILLBOARD_AP";
+const char* AP_PASSWORD = "YOUR_AP_PASSWORD";
+
+// NTP 설정
+const char* NTP_SERVER = "pool.ntp.org";
+const long  GMT_OFFSET_SEC = 3600 * 9;
+const int   DAYLIGHT_OFFSET_SEC = 0;
 
 #endif
