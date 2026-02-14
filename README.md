@@ -3,6 +3,8 @@
 ESP8266 + SSD1306 OLED(128x64) 기반 한글 지원 미니 전광판.
 웹 브라우저에서 메시지, 애니메이션, 폰트를 실시간 제어.
 
+![Web UI](screenshot.png)
+
 ## Project Structure
 
 ```
