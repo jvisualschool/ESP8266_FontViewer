@@ -199,7 +199,7 @@ button.apply:hover { box-shadow: 0 4px 25px rgba(0,212,255,0.5); }
   <label>FONT SELECTION</label>
   <select id="f" onchange="applyPreview()">
     <optgroup label="MULTILINGUAL">
-      <option value="8" selected>KOREAN (Unifont)</option>
+      <option value="8">KOREAN (Unifont)</option>
     </optgroup>
     <optgroup label="MINIMAL (Recommended for Zoom)">
       <option value="6">TOM THUMB (Smallest)</option>
@@ -209,7 +209,7 @@ button.apply:hover { box-shadow: 0 4px 25px rgba(0,212,255,0.5); }
     <optgroup label="SMOOTH">
       <option value="1">SANS - 9pt</option>
       <option value="2">SANS - 12pt</option>
-      <option value="0">SYSTEM FIXED</option>
+      <option value="0" selected>SYSTEM FIXED</option>
     </optgroup>
   </select>
 
@@ -305,7 +305,7 @@ function bitmapTextWidth(text, size) {
 }
 
 // === State ===
-let state = { m: "HELLO WORLD I'M ESP8266!", a: 1, f: "8", s: 1, sys: false };
+let state = { m: "HELLO WORLD I'M ESP8266!", a: 1, f: "0", s: 1, sys: false };
 let xPos = 128, charIndex = 0, scale = 1.0, scaleUp = true;
 let blinkState = true;
 let lastAnim = Date.now(), lastBlink = Date.now(), lastType = Date.now(), typeWait = false;
