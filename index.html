@@ -1,192 +1,496 @@
 <!DOCTYPE html>
 <html lang="ko">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ESP8266 FONT-VIEWER</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+KR:wght@700&family=Press+Start+2P&display=swap');
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP8266 FONT-VIEWER</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Press+Start+2P&display=swap');
 
-        :root {
-            --oled-blue: #00d4ff;
-            --bg-dark: #050505;
-        }
+:root { --cyan: #00d4ff; --bg: #0a0b1e; }
 
-        body {
-            margin: 0;
-            background: var(--bg-dark);
-            color: white;
-            font-family: 'Orbitron', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-        }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-        .container {
-            background: rgba(255, 255, 255, 0.02);
-            padding: 30px;
-            border-radius: 24px;
-            border: 1px solid rgba(0, 212, 255, 0.1);
-            text-align: center;
-            backdrop-filter: blur(10px);
-        }
+body {
+  background: var(--bg);
+  color: #fff;
+  font-family: 'Orbitron', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
 
-        .oled-display-container {
-            position: relative;
-            width: 512px;
-            height: 256px;
-            background: #000;
-            border: 8px solid #111;
-            border-radius: 8px;
-            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
-        }
+.box {
+  background: rgba(255,255,255,0.04);
+  padding: 24px;
+  border-radius: 20px;
+  margin: 10px auto;
+  max-width: 540px;
+  width: 100%;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  border: 1px solid rgba(0,212,255,0.15);
+  backdrop-filter: blur(10px);
+}
 
-        canvas {
-            width: 100%;
-            height: 100%;
-            image-rendering: pixelated;
-        }
+h1 {
+  letter-spacing: 5px;
+  font-size: 20px;
+  color: var(--cyan);
+  text-shadow: 0 0 15px rgba(0,212,255,0.5);
+  margin-bottom: 16px;
+}
 
-        .controls {
-            margin-top: 20px;
-            display: grid;
-            gap: 10px;
-            grid-template-columns: repeat(3, 1fr);
-        }
+/* OLED Preview */
+.oled-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.oled-label {
+  font-size: 9px;
+  color: #555;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.oled-frame {
+  background: #000;
+  border: 6px solid #1a1a1a;
+  border-radius: 8px;
+  box-shadow: 0 0 25px rgba(0,212,255,0.15), inset 0 0 20px rgba(0,0,0,0.8);
+  padding: 0;
+  line-height: 0;
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
+}
 
-        input,
-        select,
-        button {
-            padding: 12px;
-            border-radius: 8px;
-            background: #111;
-            border: 1px solid #333;
-            color: white;
-            font-family: 'Orbitron';
-            outline: none;
-        }
+/* Controls */
+label {
+  display: block;
+  text-align: left;
+  margin-top: 10px;
+  font-size: 10px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
 
-        input {
-            grid-column: span 3;
-            font-size: 1.1rem;
-            border-color: var(--oled-blue);
-        }
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(0,212,255,0.4);
+  background: #16213e;
+  color: #fff;
+  font-size: 15px;
+  font-family: 'Orbitron', sans-serif;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus {
+  border-color: var(--cyan);
+}
 
-        .btn {
-            grid-column: span 3;
-            background: var(--oled-blue);
-            color: black;
-            font-weight: bold;
-            cursor: pointer;
-            border: none;
-            margin-top: 10px;
-        }
+.toggle-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255,255,255,0.05);
+  padding: 10px;
+  border-radius: 10px;
+  margin: 12px 0;
+  cursor: pointer;
+  border: 1px solid rgba(0,212,255,0.3);
+  transition: background 0.2s;
+  user-select: none;
+}
+.toggle-box:hover { background: rgba(0,212,255,0.08); }
+.toggle-box input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--cyan); }
+.toggle-box span { font-size: 13px; font-weight: bold; letter-spacing: 1px; }
 
-        .btn:active {
-            transform: scale(0.98);
-        }
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 
-        .label {
-            font-size: 10px;
-            color: #666;
-            text-align: left;
-            margin-bottom: -5px;
-        }
-    </style>
+select optgroup { background: #16213e; color: #fff; }
+
+button.apply {
+  background: linear-gradient(135deg, var(--cyan), #0099cc);
+  color: #000;
+  font-weight: bold;
+  cursor: pointer;
+  border: none;
+  grid-column: span 2;
+  margin-top: 14px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 14px;
+  transition: transform 0.1s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+}
+button.apply:active { transform: scale(0.96); }
+button.apply:hover { box-shadow: 0 4px 25px rgba(0,212,255,0.5); }
+
+.status {
+  margin-top: 12px;
+  font-size: 9px;
+  color: #444;
+  letter-spacing: 1px;
+}
+</style>
 </head>
-
 <body>
-    <div class="container">
-        <h1 style="letter-spacing: 5px; color: var(--oled-blue); font-size: 1.2rem;">FONT-VIEWER</h1>
-        <div class="oled-display-container">
-            <canvas id="oled" width="128" height="64"></canvas>
-        </div>
-        <div class="controls">
-            <div style="grid-column: span 3;" class="label">MESSAGE (한글 지원)</div>
-            <input type="text" id="m" value="안녕 ESP8266!">
+<div class="box">
+  <h1>ESP8266 FONT-VIEWER</h1>
 
-            <div>
-                <div class="label">ANIMATION</div>
-                <select id="a">
-                    <option value="0">STATIC</option>
-                    <option value="1" selected>SCROLL</option>
-                    <option value="2">BLINK</option>
-                    <option value="3">TYPEWRITER</option>
-                    <option value="4">PULSE</option>
-                </select>
-            </div>
-            <div>
-                <div class="label">FONT</div>
-                <select id="f">
-                    <option value="8">KOREAN (명조)</option>
-                    <option value="6">TOM THUMB</option>
-                    <option value="1">SANS</option>
-                    <option value="2">MONO</option>
-                    <option value="0">SYSTEM</option>
-                </select>
-            </div>
-            <div>
-                <div class="label">ZOOM</div>
-                <select id="s">
-                    <option value="1">1x</option>
-                    <option value="2">2x</option>
-                    <option value="3">3x</option>
-                </select>
-            </div>
-            <button class="btn" onclick="send()">APPLY TO REAL DEVICE</button>
-        </div>
+  <!-- OLED Preview -->
+  <div class="oled-wrapper">
+    <div class="oled-label">OLED DISPLAY PREVIEW (128x64)</div>
+    <div class="oled-frame">
+      <canvas id="oled" width="512" height="256" style="width:512px;height:256px;"></canvas>
     </div>
-    <script>
-        const canvas = document.getElementById('oled');
-        const ctx = canvas.getContext('2d');
-        let state = { m: "안녕 ESP8266!", a: 1, f: 8, s: 1 };
-        let xPos = 128, charIndex = 0, scale = 1.0, scaleUp = true, lastUpdate = Date.now();
+  </div>
 
-        function send() {
-            state.m = document.getElementById('m').value;
-            state.a = document.getElementById('a').value;
-            state.f = document.getElementById('f').value;
-            state.s = document.getElementById('s').value;
-            xPos = 128; charIndex = 0;
-            // 리얼 기기로 전송
-            fetch(`/u?m=${encodeURIComponent(state.m)}&a=${state.a}&f=${state.f}&s=${state.s}`);
+  <!-- Message -->
+  <label>MESSAGE (한글 가능)</label>
+  <input type="text" id="m" placeholder="Enter Message" maxlength="32" value="HELLO WORLD I'M ESP8266!">
+
+  <!-- System Info Toggle -->
+  <div class="toggle-box" onclick="const c=document.getElementById('sys');c.checked=!c.checked;applyPreview()">
+    <input type="checkbox" id="sys" onclick="event.stopPropagation()">
+    <span>[ SHOW SYSTEM INFO MODE ]</span>
+  </div>
+
+  <!-- Animation & Zoom -->
+  <div class="grid">
+    <div>
+      <label>ANIMATION</label>
+      <select id="a" onchange="applyPreview()">
+        <option value="0">STATIC</option>
+        <option value="1" selected>SCROLL</option>
+        <option value="2">BLINK</option>
+        <option value="3">TYPEWRITER</option>
+        <option value="4">PULSE</option>
+      </select>
+    </div>
+    <div>
+      <label>ZOOM LEVEL</label>
+      <select id="s" onchange="applyPreview()">
+        <option value="1" selected>1x (Original)</option>
+        <option value="2">2x (Bold)</option>
+        <option value="3">3x (Huge)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Font -->
+  <label>FONT SELECTION</label>
+  <select id="f" onchange="applyPreview()">
+    <optgroup label="MULTILINGUAL">
+      <option value="8" selected>KOREAN (Unifont)</option>
+    </optgroup>
+    <optgroup label="MINIMAL (Recommended for Zoom)">
+      <option value="6">TOM THUMB (Smallest)</option>
+      <option value="5">ORG 01 (Pixel Art)</option>
+      <option value="7">PICOPIXEL</option>
+    </optgroup>
+    <optgroup label="SMOOTH">
+      <option value="1">SANS - 9pt</option>
+      <option value="2">SANS - 12pt</option>
+      <option value="0">SYSTEM FIXED</option>
+    </optgroup>
+  </select>
+
+  <!-- Apply Button -->
+  <div class="grid">
+    <button class="apply" onclick="applyToDevice()">APPLY TO DEVICE</button>
+  </div>
+
+  <div class="status">PREVIEW ACTIVE &mdash; CHANGES REFLECT IN REAL-TIME</div>
+</div>
+
+<script>
+// === Adafruit GFX 기본 폰트 (glcdfont.c) — 5x7 비트맵, ASCII 32~126 ===
+// 각 문자 5바이트, 컬럼 단위, bit0=상단
+const GFX_FONT = [
+  0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x5F,0x00,0x00,0x00,0x07,0x00,0x07,0x00,
+  0x14,0x7F,0x14,0x7F,0x14,0x24,0x2A,0x7F,0x2A,0x12,0x23,0x13,0x08,0x64,0x62,
+  0x36,0x49,0x55,0x22,0x50,0x00,0x05,0x03,0x00,0x00,0x00,0x1C,0x22,0x41,0x00,
+  0x00,0x41,0x22,0x1C,0x00,0x08,0x2A,0x1C,0x2A,0x08,0x08,0x08,0x3E,0x08,0x08,
+  0x00,0x50,0x30,0x00,0x00,0x08,0x08,0x08,0x08,0x08,0x00,0x60,0x60,0x00,0x00,
+  0x20,0x10,0x08,0x04,0x02,0x3E,0x51,0x49,0x45,0x3E,0x00,0x42,0x7F,0x40,0x00,
+  0x42,0x61,0x51,0x49,0x46,0x21,0x41,0x45,0x4B,0x31,0x18,0x14,0x12,0x7F,0x10,
+  0x27,0x45,0x45,0x45,0x39,0x3C,0x4A,0x49,0x49,0x30,0x01,0x71,0x09,0x05,0x03,
+  0x36,0x49,0x49,0x49,0x36,0x06,0x49,0x49,0x29,0x1E,0x00,0x36,0x36,0x00,0x00,
+  0x00,0x56,0x36,0x00,0x00,0x00,0x08,0x14,0x22,0x41,0x14,0x14,0x14,0x14,0x14,
+  0x41,0x22,0x14,0x08,0x00,0x02,0x01,0x51,0x09,0x06,0x32,0x49,0x79,0x41,0x3E,
+  0x7E,0x11,0x11,0x11,0x7E,0x7F,0x49,0x49,0x49,0x36,0x3E,0x41,0x41,0x41,0x22,
+  0x7F,0x41,0x41,0x22,0x1C,0x7F,0x49,0x49,0x49,0x41,0x7F,0x09,0x09,0x01,0x01,
+  0x3E,0x41,0x41,0x51,0x32,0x7F,0x08,0x08,0x08,0x7F,0x00,0x41,0x7F,0x41,0x00,
+  0x20,0x40,0x41,0x3F,0x01,0x7F,0x08,0x14,0x22,0x41,0x7F,0x40,0x40,0x40,0x40,
+  0x7F,0x02,0x04,0x02,0x7F,0x7F,0x04,0x08,0x10,0x7F,0x3E,0x41,0x41,0x41,0x3E,
+  0x7F,0x09,0x09,0x09,0x06,0x3E,0x41,0x51,0x21,0x5E,0x7F,0x09,0x19,0x29,0x46,
+  0x46,0x49,0x49,0x49,0x31,0x01,0x01,0x7F,0x01,0x01,0x3F,0x40,0x40,0x40,0x3F,
+  0x1F,0x20,0x40,0x20,0x1F,0x7F,0x20,0x18,0x20,0x7F,0x63,0x14,0x08,0x14,0x63,
+  0x03,0x04,0x78,0x04,0x03,0x61,0x51,0x49,0x45,0x43,0x00,0x00,0x7F,0x41,0x41,
+  0x02,0x04,0x08,0x10,0x20,0x41,0x41,0x7F,0x00,0x00,0x04,0x02,0x01,0x02,0x04,
+  0x40,0x40,0x40,0x40,0x40,0x00,0x01,0x02,0x04,0x00,0x20,0x54,0x54,0x54,0x78,
+  0x7F,0x48,0x44,0x44,0x38,0x38,0x44,0x44,0x44,0x20,0x38,0x44,0x44,0x48,0x7F,
+  0x38,0x54,0x54,0x54,0x18,0x08,0x7E,0x09,0x01,0x02,0x08,0x14,0x54,0x54,0x3C,
+  0x7F,0x08,0x04,0x04,0x78,0x00,0x44,0x7D,0x40,0x00,0x20,0x40,0x44,0x3D,0x00,
+  0x00,0x7F,0x10,0x28,0x44,0x00,0x41,0x7F,0x40,0x00,0x7C,0x04,0x18,0x04,0x78,
+  0x7C,0x08,0x04,0x04,0x78,0x38,0x44,0x44,0x44,0x38,0x7C,0x14,0x14,0x14,0x08,
+  0x08,0x14,0x14,0x18,0x7C,0x7C,0x08,0x04,0x04,0x08,0x48,0x54,0x54,0x54,0x20,
+  0x04,0x3F,0x44,0x40,0x20,0x3C,0x40,0x40,0x20,0x7C,0x1C,0x20,0x40,0x20,0x1C,
+  0x3C,0x40,0x30,0x40,0x3C,0x44,0x28,0x10,0x28,0x44,0x0C,0x50,0x50,0x50,0x3C,
+  0x44,0x64,0x54,0x4C,0x44,0x00,0x08,0x36,0x41,0x00,0x00,0x00,0x7F,0x00,0x00,
+  0x00,0x41,0x36,0x08,0x00,0x08,0x08,0x2A,0x1C,0x08
+];
+
+// === 캔버스 설정 ===
+const offscreen = document.createElement('canvas');
+offscreen.width = 128; offscreen.height = 64;
+const ctx = offscreen.getContext('2d', { alpha: false });
+
+const displayCanvas = document.getElementById('oled');
+const dCtx = displayCanvas.getContext('2d', { alpha: false });
+dCtx.imageSmoothingEnabled = false;
+
+// === 비트맵 폰트 렌더러 (Adafruit GFX 기본 폰트 6x8 완벽 재현) ===
+function putPixel(x, y) {
+  if (x >= 0 && x < 128 && y >= 0 && y < 64) {
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+function drawBitmapChar(px, py, ch, size) {
+  const code = ch.charCodeAt(0);
+  if (code < 32 || code > 126) return;
+  const idx = (code - 32) * 5;
+  for (let col = 0; col < 5; col++) {
+    let bits = GFX_FONT[idx + col];
+    for (let row = 0; row < 8; row++) {
+      if (bits & (1 << row)) {
+        if (size <= 1) {
+          putPixel(px + col, py + row);
+        } else {
+          ctx.fillRect(px + col * size, py + row * size, size, size);
         }
+      }
+    }
+  }
+}
 
-        const fonts = {
-            "0": "10px monospace", "1": "12px sans-serif", "2": "12px 'Roboto Mono'",
-            "6": "6px 'Press Start 2P'", "8": "14px 'Noto Sans KR'"
-        };
+function drawBitmapText(px, py, text, size) {
+  size = size || 1;
+  for (let i = 0; i < text.length; i++) {
+    drawBitmapChar(px + i * 6 * size, py, text[i], size);
+  }
+}
 
-        function draw() {
-            ctx.fillStyle = "black"; ctx.fillRect(0, 0, 128, 64);
-            ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.font = fonts[state.f] || fonts["0"];
+function bitmapTextWidth(text, size) {
+  return text.length * 6 * (size || 1);
+}
 
-            const now = Date.now();
-            if (state.a == 0) ctx.fillText(state.m, 64, 32);
-            else if (state.a == 1) {
-                if (now - lastUpdate > 30) { xPos -= 2; if (xPos < -200) xPos = 128; lastUpdate = now; }
-                ctx.fillText(state.m, xPos, 32);
-            }
-            else if (state.a == 2) {
-                if (Math.floor(now / 500) % 2 == 0) ctx.fillText(state.m, 64, 32);
-            }
-            else if (state.a == 3) {
-                if (now - lastUpdate > 150) { charIndex++; if (charIndex > state.m.length) charIndex = 0; lastUpdate = now; }
-                ctx.fillText(state.m.substring(0, charIndex) + "_", 64, 32);
-            }
-            else if (state.a == 4) {
-                if (scaleUp) scale += 0.02; else scale -= 0.02;
-                if (scale > 1.2) scaleUp = false; if (scale < 0.8) scaleUp = true;
-                ctx.save(); ctx.translate(64, 32); ctx.scale(scale, scale); ctx.fillText(state.m, 0, 0); ctx.restore();
-            }
-            requestAnimationFrame(draw);
-        }
-        draw();
-    </script>
+// === State ===
+let state = { m: "HELLO WORLD I'M ESP8266!", a: 1, f: "8", s: 1, sys: false };
+let xPos = 128, charIndex = 0, scale = 1.0, scaleUp = true;
+let blinkState = true;
+let lastAnim = Date.now(), lastBlink = Date.now(), lastType = Date.now(), typeWait = false;
+
+// System info scroll
+let sysYOffset = 0, lastSysScroll = Date.now();
+const sysLines = [
+  {t: "=== SYSTEM INFO ===", center: true},
+  {t: ""},
+  {t: "Chip: ESP8266EX"},
+  {t: "ID: 86b1c7"},
+  {t: "CPU: 80MHz"},
+  {t: "Crystal: 26MHz"},
+  {t: ""},
+  {t: "Heap: 32.5KB free"},
+  {t: "Flash: 4.0MB"},
+  {t: "Sketch: 368/632KB"},
+  {t: "SDK: 2.2.x-dev"},
+  {t: ""},
+  {t: "WiFi: MIHO-2.4G"},
+  {t: "IP: 192.168.0.10"},
+  {t: "RSSI: -42dBm"},
+  {t: "Up: 0h 0m 0s", dynamic: true},
+  {t: ""},
+  {t: ""},
+  {t: "", smiley: true},
+  {t: ""},
+  {t: ""}
+];
+const SYS_LINE_H = 10;
+const SYS_TOTAL_H = sysLines.length * SYS_LINE_H;
+
+function readUI() {
+  state.m = document.getElementById('m').value;
+  state.a = parseInt(document.getElementById('a').value);
+  state.f = document.getElementById('f').value;
+  state.s = parseInt(document.getElementById('s').value);
+  state.sys = document.getElementById('sys').checked;
+}
+
+function applyPreview() {
+  readUI();
+  xPos = 128; charIndex = 0; scale = 1.0; typeWait = false; sysYOffset = 0;
+}
+
+function applyToDevice() {
+  applyPreview();
+  const sys = state.sys ? '1' : '0';
+  fetch(`/u?m=${encodeURIComponent(state.m)}&a=${state.a}&f=${state.f}&s=${state.s}&sys=${sys}`).catch(() => {});
+}
+
+document.getElementById('m').addEventListener('input', () => { readUI(); xPos = 128; charIndex = 0; });
+
+// === 스마일 아이콘 (비트맵 원 그리기) ===
+function drawBitmapCircle(cx, cy, r) {
+  for (let a = 0; a < 360; a += 3) {
+    const rad = a * Math.PI / 180;
+    putPixel(Math.round(cx + r * Math.cos(rad)), Math.round(cy + r * Math.sin(rad)));
+  }
+}
+
+function drawSmiley(cx, cy) {
+  ctx.fillStyle = "#fff";
+  drawBitmapCircle(cx, cy, 10);
+  // 눈
+  putPixel(cx - 3, cy - 3); putPixel(cx - 3, cy - 2);
+  putPixel(cx + 3, cy - 3); putPixel(cx + 3, cy - 2);
+  // 입
+  for (let a = 30; a <= 150; a += 4) {
+    const rad = a * Math.PI / 180;
+    putPixel(Math.round(cx + 6 * Math.cos(rad)), Math.round(cy + 6 * Math.sin(rad)));
+  }
+}
+
+// === System Info 렌더링 ===
+function drawSystemInfo() {
+  const now = Date.now();
+  if (now - lastSysScroll > 50) {
+    sysYOffset--;
+    if (sysYOffset < -SYS_TOTAL_H) sysYOffset = 64;
+    lastSysScroll = now;
+  }
+
+  // 업타임 갱신
+  const sec = Math.floor(performance.now() / 1000);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  sysLines[15].t = "Up: " + h + "h " + m + "m " + s + "s";
+
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < sysLines.length; i++) {
+    let y = sysYOffset + i * SYS_LINE_H;
+    if (y < -SYS_LINE_H) y += SYS_TOTAL_H + 64;
+    if (y >= -8 && y < 64) {
+      const line = sysLines[i];
+      if (line.smiley) {
+        drawSmiley(64, y + 5);
+      } else if (line.t) {
+        const x = line.center ? Math.round((128 - bitmapTextWidth(line.t)) / 2) : 2;
+        drawBitmapText(x, Math.round(y), line.t);
+      }
+    }
+  }
+}
+
+// === 메시지 렌더링 ===
+function drawMessage() {
+  const msg = state.m;
+  const now = Date.now();
+  const anim = state.a;
+  const sz = state.s;
+
+  ctx.fillStyle = "#fff";
+
+  if (anim === 0) {
+    // Static
+    const x = Math.round((128 - bitmapTextWidth(msg, sz)) / 2);
+    const y = Math.round(32 - (8 * sz) / 2);
+    drawBitmapText(x, y, msg, sz);
+  }
+  else if (anim === 1) {
+    // Scroll
+    if (now - lastAnim > 30) {
+      xPos -= 2;
+      if (xPos < -(bitmapTextWidth(msg, sz) + 30)) xPos = 128;
+      lastAnim = now;
+    }
+    const y = Math.round(32 - (8 * sz) / 2);
+    drawBitmapText(xPos, y, msg, sz);
+  }
+  else if (anim === 2) {
+    // Blink
+    if (now - lastBlink > 500) { blinkState = !blinkState; lastBlink = now; }
+    if (blinkState) {
+      const x = Math.round((128 - bitmapTextWidth(msg, sz)) / 2);
+      const y = Math.round(32 - (8 * sz) / 2);
+      drawBitmapText(x, y, msg, sz);
+    }
+  }
+  else if (anim === 3) {
+    // Typewriter
+    if (!typeWait && now - lastType > 150) {
+      charIndex++; lastType = now;
+      if (charIndex > msg.length) typeWait = true;
+    }
+    if (typeWait && now - lastType > 2000) { charIndex = 0; typeWait = false; lastType = now; }
+    const sub = msg.substring(0, charIndex);
+    const cursor = (Math.floor(now / 500) % 2 === 0) ? "_" : "";
+    const full = sub + cursor;
+    const x = Math.round((128 - bitmapTextWidth(full, sz)) / 2);
+    const y = Math.round(32 - (8 * sz) / 2);
+    drawBitmapText(x, y, full, sz);
+  }
+  else if (anim === 4) {
+    // Pulse (size 변화)
+    if (scaleUp) scale += 0.03; else scale -= 0.03;
+    if (scale > 1.4) scaleUp = false;
+    if (scale < 0.7) scaleUp = true;
+    const pulseSz = scale > 1.1 ? sz + 1 : sz;
+    const x = Math.round((128 - bitmapTextWidth(msg, pulseSz)) / 2);
+    const y = Math.round(32 - (8 * pulseSz) / 2);
+    drawBitmapText(x, y, msg, pulseSz);
+  }
+}
+
+// === 메인 루프 ===
+function draw() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 128, 64);
+
+  readUI();
+
+  if (state.sys) {
+    drawSystemInfo();
+  } else {
+    drawMessage();
+  }
+
+  // 오프스크린(128x64) → 디스플레이(512x256) 픽셀 보간 없이 확대
+  dCtx.imageSmoothingEnabled = false;
+  dCtx.drawImage(offscreen, 0, 0, 512, 256);
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
 </body>
-
 </html>

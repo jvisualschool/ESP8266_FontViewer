@@ -141,7 +141,10 @@ String getUptimeString() {
   return String(buf);
 }
 
-const int SYS_LINE_COUNT = 16;
+const int SYS_TEXT_COUNT = 16;  // 텍스트 줄 수
+const int SMILEY_LINES = 5;    // 스마일 아이콘용 여백 (빈줄 + 아이콘3줄분 + 빈줄)
+const int SYS_LINE_COUNT = SYS_TEXT_COUNT + SMILEY_LINES;
+
 String getSysInfoLine(int i) {
   switch(i) {
     case 0:  return "=== SYSTEM INFO ===";
@@ -160,7 +163,22 @@ String getSysInfoLine(int i) {
     case 13: return "IP: " + WiFi.localIP().toString();
     case 14: return "RSSI: " + String(WiFi.RSSI()) + "dBm";
     case 15: return "Up: " + getUptimeString();
-    default: return "";
+    default: return "";  // 16~19는 스마일 영역 (텍스트 없음)
+  }
+}
+
+void drawSmiley(int cx, int cy) {
+  // 얼굴 윤곽 (반지름 12)
+  display.drawCircle(cx, cy, 12, SSD1306_WHITE);
+  // 눈
+  display.fillCircle(cx - 4, cy - 4, 1, SSD1306_WHITE);
+  display.fillCircle(cx + 4, cy - 4, 1, SSD1306_WHITE);
+  // 입 (아크)
+  for(int a = 30; a <= 150; a += 5) {
+    float rad = a * 3.14159 / 180.0;
+    int sx = cx + (int)(7 * cos(rad));
+    int sy = cy + (int)(7 * sin(rad));
+    display.drawPixel(sx, sy, SSD1306_WHITE);
   }
 }
 
@@ -183,12 +201,18 @@ void drawSystemInfoScroll() {
     // 화면 밖이면 아래에서 다시 나타남
     if(y < -lineH) y += totalH + SCREEN_HEIGHT;
     if(y >= 0 && y < SCREEN_HEIGHT) {
-      String line = getSysInfoLine(i);
-      int16_t x1, y1; uint16_t w, h;
-      display.getTextBounds(line, 0, 0, &x1, &y1, &w, &h);
-      int x = (i == 0) ? (128 - w) / 2 : 2; // 타이틀만 중앙 정렬
-      display.setCursor(x, y);
-      display.print(line);
+      if(i < SYS_TEXT_COUNT) {
+        // 텍스트 줄
+        String line = getSysInfoLine(i);
+        int16_t x1, y1; uint16_t w, h;
+        display.getTextBounds(line, 0, 0, &x1, &y1, &w, &h);
+        int x = (i == 0) ? (128 - w) / 2 : 2;
+        display.setCursor(x, y);
+        display.print(line);
+      } else if(i == SYS_TEXT_COUNT + 2) {
+        // 스마일 아이콘 (중앙)
+        drawSmiley(64, y + 5);
+      }
     }
   }
 }
