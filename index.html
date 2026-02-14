@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP8266 FONT-VIEWER</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+KR:wght@700&family=Press+Start+2P&display=swap');
+
+        :root {
+            --oled-blue: #00d4ff;
+            --bg-dark: #050505;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg-dark);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 30px;
+            border-radius: 24px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .oled-display-container {
+            position: relative;
+            width: 512px;
+            height: 256px;
+            background: #000;
+            border: 8px solid #111;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        input,
+        select,
+        button {
+            padding: 12px;
+            border-radius: 8px;
+            background: #111;
+            border: 1px solid #333;
+            color: white;
+            font-family: 'Orbitron';
+            outline: none;
+        }
+
+        input {
+            grid-column: span 3;
+            font-size: 1.1rem;
+            border-color: var(--oled-blue);
+        }
+
+        .btn {
+            grid-column: span 3;
+            background: var(--oled-blue);
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            margin-top: 10px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .label {
+            font-size: 10px;
+            color: #666;
+            text-align: left;
+            margin-bottom: -5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 style="letter-spacing: 5px; color: var(--oled-blue); font-size: 1.2rem;">FONT-VIEWER</h1>
+        <div class="oled-display-container">
+            <canvas id="oled" width="128" height="64"></canvas>
+        </div>
+        <div class="controls">
+            <div style="grid-column: span 3;" class="label">MESSAGE (한글 지원)</div>
+            <input type="text" id="m" value="안녕 ESP8266!">
+
+            <div>
+                <div class="label">ANIMATION</div>
+                <select id="a">
+                    <option value="0">STATIC</option>
+                    <option value="1" selected>SCROLL</option>
+                    <option value="2">BLINK</option>
+                    <option value="3">TYPEWRITER</option>
+                    <option value="4">PULSE</option>
+                </select>
+            </div>
+            <div>
+                <div class="label">FONT</div>
+                <select id="f">
+                    <option value="8">KOREAN (명조)</option>
+                    <option value="6">TOM THUMB</option>
+                    <option value="1">SANS</option>
+                    <option value="2">MONO</option>
+                    <option value="0">SYSTEM</option>
+                </select>
+            </div>
+            <div>
+                <div class="label">ZOOM</div>
+                <select id="s">
+                    <option value="1">1x</option>
+                    <option value="2">2x</option>
+                    <option value="3">3x</option>
+                </select>
+            </div>
+            <button class="btn" onclick="send()">APPLY TO REAL DEVICE</button>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('oled');
+        const ctx = canvas.getContext('2d');
+        let state = { m: "안녕 ESP8266!", a: 1, f: 8, s: 1 };
+        let xPos = 128, charIndex = 0, scale = 1.0, scaleUp = true, lastUpdate = Date.now();
+
+        function send() {
+            state.m = document.getElementById('m').value;
+            state.a = document.getElementById('a').value;
+            state.f = document.getElementById('f').value;
+            state.s = document.getElementById('s').value;
+            xPos = 128; charIndex = 0;
+            // 리얼 기기로 전송
+            fetch(`/u?m=${encodeURIComponent(state.m)}&a=${state.a}&f=${state.f}&s=${state.s}`);
+        }
+
+        const fonts = {
+            "0": "10px monospace", "1": "12px sans-serif", "2": "12px 'Roboto Mono'",
+            "6": "6px 'Press Start 2P'", "8": "14px 'Noto Sans KR'"
+        };
+
+        function draw() {
+            ctx.fillStyle = "black"; ctx.fillRect(0, 0, 128, 64);
+            ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.font = fonts[state.f] || fonts["0"];
+
+            const now = Date.now();
+            if (state.a == 0) ctx.fillText(state.m, 64, 32);
+            else if (state.a == 1) {
+                if (now - lastUpdate > 30) { xPos -= 2; if (xPos < -200) xPos = 128; lastUpdate = now; }
+                ctx.fillText(state.m, xPos, 32);
+            }
+            else if (state.a == 2) {
+                if (Math.floor(now / 500) % 2 == 0) ctx.fillText(state.m, 64, 32);
+            }
+            else if (state.a == 3) {
+                if (now - lastUpdate > 150) { charIndex++; if (charIndex > state.m.length) charIndex = 0; lastUpdate = now; }
+                ctx.fillText(state.m.substring(0, charIndex) + "_", 64, 32);
+            }
+            else if (state.a == 4) {
+                if (scaleUp) scale += 0.02; else scale -= 0.02;
+                if (scale > 1.2) scaleUp = false; if (scale < 0.8) scaleUp = true;
+                ctx.save(); ctx.translate(64, 32); ctx.scale(scale, scale); ctx.fillText(state.m, 0, 0); ctx.restore();
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    </script>
+</body>
+
+</html>
