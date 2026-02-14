@@ -43,6 +43,7 @@ bool blinkState = true;
 int charIndex = 0;
 float scale = 1.0;
 bool scaleUp = true;
+int sysInfoYOffset = 0;
 
 const GFXfont* fonts[] = {
   NULL,               // 0: Default
@@ -130,18 +131,66 @@ void handleUpdate() {
   server.send(200, "text/plain", "OK");
 }
 
-String getSystemInfoString() {
-  String info = " [ SYSTEM INFO ]  ";
-  info += "Chip: ESP8266EX | ";
-  info += "Features: WiFi | ";
-  info += "Crystal: 26MHz | ";
-  info += "MAC: " + WiFi.macAddress() + " | ";
-  info += "CPU: " + String(ESP.getCpuFreqMHz()) + "MHz | ";
-  info += "Free Heap: " + String(ESP.getFreeHeap() / 1024.0, 1) + "KB | ";
-  info += "Flash: " + String(ESP.getFlashChipRealSize() / 1024.0 / 1024.0, 1) + "MB | ";
-  info += "Sketch: " + String(ESP.getSketchSize() / 1024.0, 1) + "KB | ";
-  info += "Uptime: " + String(millis() / 1000) + "s  ***  ";
-  return info;
+String getUptimeString() {
+  unsigned long sec = millis() / 1000;
+  unsigned long m = sec / 60;
+  unsigned long h = m / 60;
+  sec %= 60; m %= 60;
+  char buf[16];
+  sprintf(buf, "%luh %lum %lus", h, m, sec);
+  return String(buf);
+}
+
+const int SYS_LINE_COUNT = 16;
+String getSysInfoLine(int i) {
+  switch(i) {
+    case 0:  return "=== SYSTEM INFO ===";
+    case 1:  return "";
+    case 2:  return "Chip: ESP8266EX";
+    case 3:  return "ID: " + String(ESP.getChipId(), HEX);
+    case 4:  return "CPU: " + String(ESP.getCpuFreqMHz()) + "MHz";
+    case 5:  return "Crystal: 26MHz";
+    case 6:  return "";
+    case 7:  return "Heap: " + String(ESP.getFreeHeap()/1024.0,1) + "KB free";
+    case 8:  return "Flash: " + String(ESP.getFlashChipRealSize()/1024.0/1024.0,1) + "MB";
+    case 9:  return "Sketch: " + String(ESP.getSketchSize()/1024.0,1) + "KB / " + String(ESP.getFreeSketchSpace()/1024.0,1) + "KB";
+    case 10: return "SDK: " + String(ESP.getSdkVersion());
+    case 11: return "";
+    case 12: return "WiFi: " + WiFi.SSID();
+    case 13: return "IP: " + WiFi.localIP().toString();
+    case 14: return "RSSI: " + String(WiFi.RSSI()) + "dBm";
+    case 15: return "Up: " + getUptimeString();
+    default: return "";
+  }
+}
+
+void drawSystemInfoScroll() {
+  display.setFont(NULL);
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  int lineH = 10; // 줄 높이 (8px 폰트 + 2px 간격)
+  int totalH = SYS_LINE_COUNT * lineH;
+
+  if(millis() - lastUpdate > 50) {
+    sysInfoYOffset--;
+    if(sysInfoYOffset < -totalH) sysInfoYOffset = SCREEN_HEIGHT;
+    lastUpdate = millis();
+  }
+
+  for(int i = 0; i < SYS_LINE_COUNT; i++) {
+    int y = sysInfoYOffset + i * lineH;
+    // 화면 밖이면 아래에서 다시 나타남
+    if(y < -lineH) y += totalH + SCREEN_HEIGHT;
+    if(y >= 0 && y < SCREEN_HEIGHT) {
+      String line = getSysInfoLine(i);
+      int16_t x1, y1; uint16_t w, h;
+      display.getTextBounds(line, 0, 0, &x1, &y1, &w, &h);
+      int x = (i == 0) ? (128 - w) / 2 : 2; // 타이틀만 중앙 정렬
+      display.setCursor(x, y);
+      display.print(line);
+    }
+  }
 }
 
 // Unified cursor positioning helper
@@ -288,7 +337,7 @@ void setup() {
     isAP = true;
   }
 
-  MDNS.begin("billboard");
+  MDNS.begin("espfont");
   server.on("/", handleRoot);
   server.on("/u", handleUpdate);
   // Captive Portal용 404 핸들러 (어떤 주소를 쳐도 제어판으로)
@@ -345,20 +394,25 @@ void loop() {
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
   
-  String msgToDisplay = showSystemInfo ? getSystemInfoString() : currentMsg;
   String currentIP = WiFi.localIP().toString();
-  
-  // 연결이 끊겼을 때의 메시지 처리
-  if (WiFi.status() != WL_CONNECTED && !(WiFi.getMode() & WIFI_AP)) {
-    msgToDisplay = "WIFI DISCONNECTED";
-  }
 
-  switch (currentAnim) {
-    case 0: drawStatic(msgToDisplay); break;
-    case 1: drawScroll(msgToDisplay); break;
-    case 2: drawBlink(msgToDisplay); break;
-    case 3: drawTypewriter(msgToDisplay); break;
-    case 4: drawPulse(msgToDisplay); break;
+  if (showSystemInfo) {
+    drawSystemInfoScroll();
+  } else {
+    String msgToDisplay = currentMsg;
+
+    // 연결이 끊겼을 때의 메시지 처리
+    if (WiFi.status() != WL_CONNECTED && !(WiFi.getMode() & WIFI_AP)) {
+      msgToDisplay = "WIFI DISCONNECTED";
+    }
+
+    switch (currentAnim) {
+      case 0: drawStatic(msgToDisplay); break;
+      case 1: drawScroll(msgToDisplay); break;
+      case 2: drawBlink(msgToDisplay); break;
+      case 3: drawTypewriter(msgToDisplay); break;
+      case 4: drawPulse(msgToDisplay); break;
+    }
   }
   
   // 하단 상태바 logic
