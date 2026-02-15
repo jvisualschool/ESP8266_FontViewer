@@ -14,7 +14,7 @@ ESP8266 + SSD1306 OLED(128x64) 기반 한글 지원 미니 전광판.
 │   ├── config.h              # WiFi 크리덴셜 (gitignore 대상)
 │   └── config.h.example      # config 템플릿
 ├── platformio.ini            # PlatformIO 빌드 설정
-├── index.html                # OLED Canvas 시뮬레이터 (독립 프리뷰용)
+├── index.html                # OLED 시뮬레이터 (비트맵 폰트 프리뷰)
 ├── check_ip.py               # 시리얼에서 IP 자동 탐지 유틸리티
 └── screenshot.png
 ```
@@ -50,10 +50,17 @@ python check_ip.py
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define WIFI_SSID_HOME    "YOUR_HOME_SSID"
-#define WIFI_PW_HOME      "YOUR_HOME_PW"
-#define WIFI_SSID_MOBILE  "YOUR_IPHONE_HOTSPOT"
-#define WIFI_PW_MOBILE    "YOUR_HOTSPOT_PW"
+const char* WIFI_SSID_HOME   = "YOUR_HOME_SSID";
+const char* WIFI_PW_HOME     = "YOUR_HOME_PW";
+const char* WIFI_SSID_MOBILE = "YOUR_IPHONE_HOTSPOT";
+const char* WIFI_PW_MOBILE   = "YOUR_HOTSPOT_PW";
+
+const char* AP_SSID     = "VIBE_BILLBOARD_AP";
+const char* AP_PASSWORD  = "12345678";
+
+const char* NTP_SERVER = "pool.ntp.org";
+const long  GMT_OFFSET_SEC = 3600 * 9;
+const int   DAYLIGHT_OFFSET_SEC = 0;
 
 #endif
 ```
@@ -74,7 +81,7 @@ python check_ip.py
    Captive Portal → 192.168.4.1
 ```
 
-- mDNS 지원: `http://billboard.local`
+- mDNS 지원: `http://espfont.local`
 - WiFi 끊김 시 5초 간격 자동 재연결 시도
 
 ### Web API
@@ -108,6 +115,30 @@ python check_ip.py
 | 7 | Picopixel | Adafruit GFX | |
 | 8 | Unifont Korean | U8g2 | 한글 지원 (KS X 1001, ~2350자) |
 
+### System Info Mode
+
+`[ SHOW SYSTEM INFO MODE ]` 토글 시 16줄 시스템 정보를 세로 스크롤로 표시:
+
+```
+=== SYSTEM INFO ===
+Chip: ESP8266EX
+ID: (Chip ID hex)
+CPU: 80MHz
+Crystal: 26MHz
+Heap: XX.XKB free
+Flash: 4.0MB
+Sketch: XXX.XKB / XXX.XKB
+SDK: 2.2.x-dev
+WiFi: (SSID)
+IP: (IP Address)
+RSSI: -XXdBm
+Up: Xh Xm Xs
+       ☺          ← 스마일 아이콘
+```
+
+- 시스템 정보 모드에서는 애니메이션 선택과 무관하게 전용 세로 스크롤
+- Heap, RSSI, Uptime은 실시간 갱신
+
 ### Rendering Pipeline
 
 ```
@@ -115,13 +146,25 @@ loop()
   ├── WiFi 상태 체크 (5초 주기)
   ├── DNS / WebServer / mDNS 처리
   ├── display.clearDisplay()
-  ├── 애니메이션 함수 호출 (drawStatic/drawScroll/drawBlink/drawTypewriter/drawPulse)
-  │     ├── setFontConfig()     → Adafruit GFX 또는 U8g2 폰트 설정
-  │     ├── setCenteredCursor() → 중앙 정렬 (U8g2는 글자당 12px 기준)
-  │     └── smartPrint()        → 폰트 타입에 따라 display.print / u8g2font.print 분기
+  ├── showSystemInfo?
+  │     ├── YES → drawSystemInfoScroll() (세로 스크롤 + 스마일 아이콘)
+  │     └── NO  → 애니메이션 함수 호출
+  │                 ├── setFontConfig()     → Adafruit GFX 또는 U8g2 폰트 설정
+  │                 ├── setCenteredCursor() → 중앙 정렬
+  │                 └── smartPrint()        → 폰트 타입에 따라 분기
   ├── 하단 상태바 (웹 연결 전에만 표시)
   └── display.display()
 ```
+
+### OLED Simulator (index.html)
+
+`index.html`은 브라우저에서 독립 실행 가능한 OLED 시뮬레이터:
+
+- **Adafruit GFX 기본 폰트(glcdfont.c)** 5x7 비트맵 데이터 내장
+- 오프스크린 캔버스(128x64) → 디스플레이 캔버스(512x256) 픽셀 보간 없이 확대
+- 모든 애니메이션 5종 실시간 프리뷰
+- 시스템 정보 모드 세로 스크롤 + 스마일 아이콘 시뮬레이션
+- 옵션 변경 시 즉시 프리뷰 반영
 
 ## Dependencies (platformio.ini)
 
@@ -135,8 +178,8 @@ loop()
 ## Memory Usage
 
 ```
-RAM:   58.6%  (48KB / 80KB)
-Flash: 36.0%  (376KB / 1MB)
+RAM:   59.8%  (49KB / 80KB)
+Flash: 36.7%  (383KB / 1MB)
 ```
 
 ## Known Issues & Constraints
@@ -145,6 +188,9 @@ Flash: 36.0%  (376KB / 1MB)
 - `u8g2_font_unifont_t_korean1` (14KB) 사용 가능 → KS X 1001 기본 한글 2,350자
 - `u8g2_font_unifont_t_korean2` (70KB) 사용 불가 → `.rodata` 섹션 RAM 초과
 - 일부 희귀 한글 음절 표시 불가 (하드웨어 한계)
+
+### 업로드 속도
+- `upload_speed = 460800` — 921600에서 패킷 에러 발생하여 하향 조정
 
 ### 브라우저 호환성
 - **Safari**: 정상 동작 (권장)
@@ -159,4 +205,4 @@ Flash: 36.0%  (376KB / 1MB)
 - `display.setTextWrap(false)` 필수 — 미설정 시 2번째 줄부터 점프 현상 발생
 
 ---
-*Last Updated: 2026-02-14*
+*Last Updated: 2026-02-15*
