@@ -3,7 +3,9 @@
 ESP8266 + SSD1306 OLED(128x64) 기반 한글 지원 미니 전광판.
 웹 브라우저에서 메시지, 애니메이션, 폰트를 실시간 제어.
 
-![Web UI](screenshot.png)
+![Web UI 1](screenshot/screenshot1_slim.webp)
+![Web UI 2](screenshot/screenshot2_slim.webp)
+![Web UI 3](screenshot/screenshot3_slim.webp)
 
 ## Project Structure
 
@@ -16,7 +18,7 @@ ESP8266 + SSD1306 OLED(128x64) 기반 한글 지원 미니 전광판.
 ├── platformio.ini            # PlatformIO 빌드 설정
 ├── index.html                # OLED 시뮬레이터 (비트맵 폰트 프리뷰)
 ├── check_ip.py               # 시리얼에서 IP 자동 탐지 유틸리티
-└── screenshot.png
+└── screenshot/               # UI 스크린샷 폴더
 ```
 
 ## Hardware
